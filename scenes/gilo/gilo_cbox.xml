@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GILO Cornell Box — spectral Gaussian path tracer (Lu et al. 2025, Section 6.1)
+  Two fluorescent materials (tall box = green, short box = red/maroon)
+  under magenta narrow-band illumination (450nm + 660nm peaks).
+  Walls are plain diffuse blue.
+
+  Usage: ./build/lajolla scenes/gilo/gilo_cbox.xml -o images/gilo_cbox.exr
+-->
+<scene version="0.5.0">
+
+  <integrator type="gilopath">
+    <integer name="maxDepth" value="4"/>
+    <integer name="rrDepth"  value="3"/>
+  </integrator>
+
+  <sensor type="perspective">
+    <string  name="fovAxis"       value="smaller"/>
+    <float   name="nearClip"      value="10"/>
+    <float   name="farClip"       value="2800"/>
+    <float   name="focusDistance" value="1000"/>
+    <transform name="toWorld">
+      <lookAt origin="278, 273, -800" target="278, 273, -799" up="0, 1, 0"/>
+    </transform>
+    <float name="fov" value="39.3077"/>
+    <sampler type="independent">
+      <integer name="sampleCount" value="64"/>
+    </sampler>
+    <film type="hdrfilm">
+      <integer name="width"  value="512"/>
+      <integer name="height" value="512"/>
+      <rfilter type="gaussian"/>
+    </film>
+  </sensor>
+
+  <!-- ── Materials ──────────────────────────────────────────────── -->
+
+  <!-- Walls: plain diffuse blue (non-fluorescent) -->
+  <bsdf type="diffuse" id="blue">
+    <rgb name="reflectance" value="0.05, 0.05, 0.45"/>
+    <string name="diag_gspec" value="0.50 470 30"/>
+  </bsdf>
+
+  <!-- Light surface -->
+  <bsdf type="diffuse" id="light_mat">
+    <rgb name="reflectance" value="0.78, 0.78, 0.78"/>
+    <string name="diag_gspec" value="0.78 550 120"/>
+  </bsdf>
+
+  <!-- Tall box: FLUORESCENT green (absorbs 450nm+660nm, re-emits ~530nm) -->
+  <bsdf type="fluorescent_diffuse" id="fluor_green">
+    <rgb name="reflectance" value="0.08, 0.55, 0.08"/>
+    <string name="diag_gspec" value="0.12 530 35"/>
+    <string name="fluor_gspec"
+            value="0.012 530 450 22 20 0
+                   0.008 540 660 25 22 0"/>
+  </bsdf>
+
+  <!-- Short box: FLUORESCENT maroon (absorbs 450nm, re-emits ~630nm) -->
+  <bsdf type="fluorescent_diffuse" id="fluor_red">
+    <rgb name="reflectance" value="0.5, 0.08, 0.05"/>
+    <string name="diag_gspec" value="0.22 620 50"/>
+    <string name="fluor_gspec"
+            value="0.003 630 450 30 20 0"/>
+  </bsdf>
+
+  <!-- ── Geometry ───────────────────────────────────────────────── -->
+
+  <shape type="obj">
+    <string name="filename" value="../volpath_test/meshes/cbox_luminaire.obj"/>
+    <transform name="toWorld"><translate x="0" y="-0.5" z="0"/></transform>
+    <ref id="light_mat"/>
+    <emitter type="area">
+      <rgb name="radiance" value="120.0, 5.0, 120.0"/>
+      <string name="emission_gspec" value="90.0 450 25  60.0 660 22"/>
+    </emitter>
+  </shape>
+
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_floor.obj"/><ref id="blue"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_ceiling.obj"/><ref id="blue"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_back.obj"/><ref id="blue"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_greenwall.obj"/><ref id="blue"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_redwall.obj"/><ref id="blue"/></shape>
+
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_largebox.obj"/><ref id="fluor_green"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_smallbox.obj"/><ref id="fluor_red"/></shape>
+
+</scene>

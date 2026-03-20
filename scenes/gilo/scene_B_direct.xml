@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Scene B: Direct Illumination Only (depth=2)
+  Shows spectral noise reduction on a single fluorescent surface.
+  Narrowband blue light (450nm) hits a fluorescent green box.
+  Paper Fig. 25 analog.
+-->
+<scene version="0.5.0">
+
+  <integrator type="gilopath">
+    <integer name="maxDepth" value="2"/>
+    <integer name="rrDepth"  value="3"/>
+  </integrator>
+
+  <sensor type="perspective">
+    <string name="fovAxis" value="smaller"/>
+    <float name="nearClip" value="10"/><float name="farClip" value="2800"/>
+    <float name="focusDistance" value="1000"/>
+    <transform name="toWorld">
+      <lookAt origin="278, 273, -800" target="278, 273, -799" up="0, 1, 0"/>
+    </transform>
+    <float name="fov" value="39.3077"/>
+    <sampler type="independent">
+      <integer name="sampleCount" value="32"/>
+    </sampler>
+    <film type="hdrfilm">
+      <integer name="width" value="512"/><integer name="height" value="512"/>
+      <rfilter type="gaussian"/>
+    </film>
+  </sensor>
+
+  <!-- Narrowband blue light — only 450nm peak (no red) -->
+  <bsdf type="diffuse" id="grey">
+    <rgb name="reflectance" value="0.5, 0.5, 0.5"/>
+    <string name="diag_gspec" value="0.50 550 120"/>
+  </bsdf>
+  <bsdf type="diffuse" id="light_mat">
+    <rgb name="reflectance" value="0.78, 0.78, 0.78"/>
+    <string name="diag_gspec" value="0.78 550 120"/>
+  </bsdf>
+  <bsdf type="fluorescent_diffuse" id="fluor_green">
+    <rgb name="reflectance" value="0.08, 0.55, 0.08"/>
+    <string name="diag_gspec" value="0.10 530 35"/>
+    <string name="fluor_gspec" value="0.015 530 450 22 20 0"/>
+  </bsdf>
+  <bsdf type="diffuse" id="red_wall">
+    <rgb name="reflectance" value="0.5, 0.08, 0.05"/>
+    <string name="diag_gspec" value="0.40 640 35"/>
+  </bsdf>
+
+  <shape type="obj">
+    <string name="filename" value="../volpath_test/meshes/cbox_luminaire.obj"/>
+    <transform name="toWorld"><translate x="0" y="-0.5" z="0"/></transform>
+    <ref id="light_mat"/>
+    <emitter type="area">
+      <rgb name="radiance" value="5.0, 5.0, 80.0"/>
+      <string name="emission_gspec" value="80.0 450 20"/>
+    </emitter>
+  </shape>
+
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_floor.obj"/><ref id="grey"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_ceiling.obj"/><ref id="grey"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_back.obj"/><ref id="grey"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_greenwall.obj"/><ref id="grey"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_redwall.obj"/><ref id="red_wall"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_largebox.obj"/><ref id="fluor_green"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_smallbox.obj"/><ref id="red_wall"/></shape>
+</scene>

@@ -72,7 +72,7 @@
 		</transform>
 
 		<sampler type="independent">
-			<integer name="sampleCount" value="1024"/>
+			<integer name="sampleCount" value="128"/>
 		</sampler>
 
 		<film type="hdrfilm" id="film">

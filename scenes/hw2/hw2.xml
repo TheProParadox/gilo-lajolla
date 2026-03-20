@@ -1,0 +1,79 @@
+<scene version="2.1.0">
+
+<!-- Defaults, these can be set via the command line: -Darg=value -->
+
+	<default name="spp" value="128"/>
+	<default name="resx" value="1920"/>
+	<default name="resy" value="1080"/>
+
+<!-- Camera and Rendering Parameters -->
+
+	<integrator type="volpath" id="elm__0" name="elm__0">
+		<integer name="max_depth" value="12"/>
+		<integer name="version" value="6"/>
+	</integrator>
+
+
+<!-- Atmosphere (participating medium between camera, sun, and ocean) -->
+	<medium type="homogeneous" id="atmosphere">
+		<rgb name="sigmaA" value="0.02 0.03 0.04"/>
+		<rgb name="sigmaS" value="0.08 0.12 0.18"/>
+		<float name="scale" value="2.0"/>
+		<phase type="hg">
+			<float name="g" value="0.2"/>
+		</phase>
+	</medium>
+
+	<sensor type="perspective" id="elm__5" name="elm__5">
+		<string name="fov_axis" value="smaller"/>
+		<float name="fov" value="40"/>
+		<float name="principal_point_offset_x" value="0.000000"/>
+		<float name="principal_point_offset_y" value="0.000000"/>
+		<float name="near_clip" value="0.100000"/>
+		<float name="far_clip" value="1000.000000"/>
+		<transform name="to_world">
+			<lookAt origin="-6 0.7 0" target="0 0.7 0" up="0 0 1"/>
+		</transform>
+		<sampler type="independent" name="sampler">
+			<integer name="sample_count" value="$spp"/>
+		</sampler>
+		<film type="hdrfilm" name="film">
+			<integer name="width" value="$resx"/>
+			<integer name="height" value="$resy"/>
+		</film>
+		<ref id="atmosphere"/>
+	</sensor>
+
+<!-- Materials -->
+
+	<bsdf type="twosided" id="mat-Material.001" name="mat-Material.001">
+		<bsdf type="roughplastic" name="bsdf">
+			<rgb name="diffuse_reflectance" value="0.06 0.12 0.28"/>
+			<rgb name="specular_reflectance" value="1.0 1.0 1.0"/>
+			<float name="roughness" value="0.01"/>
+		</bsdf>
+	</bsdf>
+	<bsdf type="diffuse" id="empty-emitter-bsdf" name="empty-emitter-bsdf">
+		<rgb value="0.000000" name="reflectance"/>
+	</bsdf>
+
+<!-- Emitters -->
+
+	<shape type="ply" id="elm__4" name="elm__4">
+		<string name="filename" value="meshes/Sphere.ply"/>
+		<ref id="empty-emitter-bsdf" name="bsdf"/>
+		<emitter type="area" name="emitter">
+			<rgb value="30.000000 2.734499 0.000000" name="radiance"/>
+		</emitter>
+		<ref name="exterior" id="atmosphere"/>
+	</shape>
+
+<!-- Shapes -->
+
+	<shape type="ply" id="elm__2" name="elm__2">
+		<string name="filename" value="meshes/Ocean.ply"/>
+		<ref id="mat-Material.001" name="bsdf"/>
+		<ref name="exterior" id="atmosphere"/>
+	</shape>
+
+</scene>

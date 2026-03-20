@@ -1,5 +1,23 @@
 # lajolla
+
 UCSD CSE 272 renderer
+
+## Updated Code by Bhavik Chandna, A69033934
+
+- [x] HW0 DONE
+- [x] HW1 DONE
+
+# Images
+The `images` folder contains all rendered images requested for testing and the final rendered image.
+
+- `disney_bsdf.exr` - Test render of the complete Disney BSDF material
+- `disney_bsdf_array.exr` - Test render showing an array of Disney BSDF materials
+- `disney_clearcoat.exr` - Test render of the Disney clearcoat material component
+- `disney_diffuse.exr` - Test render of the Disney diffuse material component
+- `disney_glass.exr` - Test render of the Disney glass material component
+- `disney_metal.exr` - Test render of the Disney metal material component
+- `disney_sheen.exr` - Test render of the Disney sheen material component
+- `hw1.exr` - Final rendered image for Homework 1 (A TV I Created in blender.)
 
 # Build
 All the dependencies are included. Use CMake to build.
@@ -23,6 +41,7 @@ cd build
 This will generate an image "image.exr".
 
 To view the image, use [hdrview](https://github.com/wkjarosz/hdrview), or [tev](https://github.com/Tom94/tev).
+
 
 # Acknowledgement
 The renderer is heavily inspired by [pbrt](https://pbr-book.org/), [mitsuba](http://www.mitsuba-renderer.org/index_old.html), and [SmallVCM](http://www.smallvcm.com/).

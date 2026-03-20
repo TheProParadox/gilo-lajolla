@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<scene version="0.5.0">
+
+	<integrator type="path">
+		<integer name="maxDepth" value="12"/>
+	</integrator>
+
+	<sensor type="perspective" id="elm__4" name="elm__4">
+		<string name="fovAxis" value="x"/>
+		<float name="fov" value="39.597752"/>
+		<float name="focusDistance" value="6.0"/>
+		<float name="nearClip" value="0.100000"/>
+		<float name="farClip" value="100.000000"/>
+		<transform name="toWorld">
+			<rotate x="1" angle="-153.5592908827048"/>
+			<rotate y="1" angle="-46.691938147394204"/>
+			<rotate z="1" angle="-179.999991348578"/>
+			<translate value="7.358891 4.958309 6.925791"/>
+		</transform>
+		<sampler type="independent" name="sampler">
+			<integer name="sampleCount" value="4096"/>
+		</sampler>
+		<film type="hdrfilm" name="film">
+			<integer name="width" value="1920"/>
+			<integer name="height" value="1080"/>
+			<string name="pixelFormat" value="rgb"/>
+			<boolean name="banner" value="false"/>
+			<rfilter type="gaussian"/>
+		</film>
+	</sensor>
+
+	<emitter type="point" id="elm__3" name="elm__3">
+		<point name="position" x="4.076245307922363" y="5.903861999511719" z="-1.0054539442062378"/>
+		<rgb name="intensity" value="79.577469 79.577469 79.577469"/>
+	</emitter>
+
+	<bsdf type="disneybsdf" id="mat-Material" name="mat-Material">
+		<rgb name="baseColor" value="0.800000 0.800000 0.800000"/>
+		<float name="specularTint" value="1.000000"/>
+		<float name="specularTransmission" value="0.000000"/>
+		<float name="metallic" value="0.000000"/>
+		<float name="anisotropic" value="0.000000"/>
+		<float name="roughness" value="0.250000"/>
+		<float name="sheen" value="0.000000"/>
+		<float name="sheenTint" value="1.000000"/>
+		<float name="clearcoat" value="0.000000"/>
+		<float name="clearcoatGloss" value="0.000900"/>
+		<float name="specular" value="0.500000"/>
+		<float name="eta" value="1.5"/>
+	</bsdf>
+
+	<bsdf type="disneybsdf" id="mat-TV BODY" name="mat-TV BODY">
+		<rgb name="baseColor" value="0.800007 0.766153 0.563169"/>
+		<float name="specularTint" value="1.000000"/>
+		<float name="specularTransmission" value="0.000000"/>
+		<float name="metallic" value="0.000000"/>
+		<float name="anisotropic" value="0.000000"/>
+		<float name="roughness" value="0.298675"/>
+		<float name="sheen" value="0.000000"/>
+		<float name="sheenTint" value="1.000000"/>
+		<float name="clearcoat" value="0.000000"/>
+		<float name="clearcoatGloss" value="0.000900"/>
+		<float name="specular" value="0.476744"/>
+		<float name="eta" value="1.5"/>
+	</bsdf>
+
+	<bsdf type="disneybsdf" id="mat- TV SCREEN" name="mat- TV SCREEN">
+		<rgb name="baseColor" value="0.002282 0.001149 0.017224"/>
+		<float name="specularTint" value="1.000000"/>
+		<float name="specularTransmission" value="0.000000"/>
+		<float name="metallic" value="0.197674"/>
+		<float name="anisotropic" value="0.000000"/>
+		<float name="roughness" value="0.004867"/>
+		<float name="sheen" value="0.000000"/>
+		<float name="sheenTint" value="1.000000"/>
+		<float name="clearcoat" value="0.000000"/>
+		<float name="clearcoatGloss" value="0.002836"/>
+		<float name="specular" value="0.500000"/>
+		<float name="eta" value="1.5"/>
+	</bsdf>
+
+	<shape type="ply" id="elm__2" name="elm__2">
+		<string name="filename" value="meshes/Cube.ply"/>
+		<boolean name="faceNormals" value="true"/>
+		<ref id="mat-Material" name="bsdf"/>
+	</shape>
+
+	<shape type="ply" id="elm__7" name="elm__7">
+		<string name="filename" value="meshes/10113_Flat_Screen_Television_v1_L3-TV BODY.ply"/>
+		<ref id="mat-TV BODY" name="bsdf"/>
+	</shape>
+
+	<shape type="ply" id="elm__8" name="elm__8">
+		<string name="filename" value="meshes/10113_Flat_Screen_Television_v1_L3- TV SCREEN.ply"/>
+		<ref id="mat- TV SCREEN" name="bsdf"/>
+	</shape>
+
+</scene>
+

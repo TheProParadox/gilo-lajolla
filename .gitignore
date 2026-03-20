@@ -33,6 +33,10 @@
 
 # CMake
 build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
 
 # Embree binaries
 !embree/bin/*
@@ -44,5 +48,38 @@ build/
 # obj files in scenes directory
 !scenes/**/*.obj
 
-#vscode related
-.vscode
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Render output (large EXR files)
+images/gilo_results/*.exr
+images/*.exr
+
+# Temporary scene files from render script
+scenes/gilo/_tmp_*.xml
+scenes/gilo/_smoke_*.xml
+scenes/gilo/_bench_*.xml
+
+# LaTeX build artifacts
+handouts/*.aux
+handouts/*.log
+handouts/*.out
+handouts/*.synctex.gz
+handouts/*.fls
+handouts/*.fdb_latexmk
+handouts/*.bbl
+handouts/*.blg
+handouts/*.toc
+
+# Python
+__pycache__/
+*.pyc
+
+# Keep plots (PNG/PDF) — they are small and useful for the report
+# Keep mse_results.csv

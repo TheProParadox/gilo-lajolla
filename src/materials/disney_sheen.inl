@@ -6,14 +6,31 @@ Spectrum eval_op::operator()(const DisneySheen &bsdf) const {
         // No light below the surface
         return make_zero_spectrum();
     }
-    // Flip the shading frame if it is inconsistent with the geometry normal
     Frame frame = vertex.shading_frame;
-    if (dot(frame.n, dir_in) < 0) {
-        frame = -frame;
+    if (dot(frame.n, dir_in) <= 0) {
+        return make_zero_spectrum();
     }
 
     // Homework 1: implement this!
-    return make_zero_spectrum();
+    // Disney Sheen BRDF: Models retroreflection at grazing angles (e.g., cloth)
+    // Implements Equation 18: fsheen = Csheen(1 - |h·ωout|)^5|n·ωout|
+    
+    // Evaluate material parameters
+    Spectrum baseColor = eval(bsdf.base_color, vertex.uv, vertex.uv_screen_size, texture_pool);
+    Real sheenTint = eval(bsdf.sheen_tint, vertex.uv, vertex.uv_screen_size, texture_pool);
+    
+    // Compute color tint: normalized base color (preserves hue/saturation)
+    Real lum = luminance(baseColor);
+    Spectrum tint = make_const_spectrum(Real(1));
+    if (lum > 0) tint = baseColor / lum;
+
+    // Blend between white and tinted color based on sheenTint
+    // Csheen = (1-sheenTint) + sheenTint·Ctint
+    Spectrum sheen_val = (1 - sheenTint) + sheenTint * tint;
+    Vector3 h_vec = normalize(dir_in + dir_out);
+    
+    // Modified Schlick Fresnel: (1 - |h·ωout|)^5 models grazing angle response
+    return sheen_val * pow(1 - abs(dot(h_vec, dir_out)), 5) * max(Real(0), dot(frame.n, dir_out));
 }
 
 Real pdf_sample_bsdf_op::operator()(const DisneySheen &bsdf) const {
@@ -22,14 +39,13 @@ Real pdf_sample_bsdf_op::operator()(const DisneySheen &bsdf) const {
         // No light below the surface
         return 0;
     }
-    // Flip the shading frame if it is inconsistent with the geometry normal
     Frame frame = vertex.shading_frame;
-    if (dot(frame.n, dir_in) < 0) {
-        frame = -frame;
+    if (dot(frame.n, dir_in) <= 0) {
+        return 0;
     }
 
     // Homework 1: implement this!
-    return 0;
+    return fmax(dot(frame.n, dir_out), Real(0)) / c_PI;
 }
 
 std::optional<BSDFSampleRecord>
@@ -38,14 +54,15 @@ std::optional<BSDFSampleRecord>
         // No light below the surface
         return {};
     }
-    // Flip the shading frame if it is inconsistent with the geometry normal
     Frame frame = vertex.shading_frame;
-    if (dot(frame.n, dir_in) < 0) {
-        frame = -frame;
+    if (dot(frame.n, dir_in) <= 0) {
+        return {};
     }
 
     // Homework 1: implement this!
-    return {};
+    return BSDFSampleRecord{
+        to_world(frame, sample_cos_hemisphere(rnd_param_uv)),
+        Real(0) /* eta */, Real(1) /* roughness */ };
 }
 
 TextureSpectrum get_texture_op::operator()(const DisneySheen &bsdf) const {

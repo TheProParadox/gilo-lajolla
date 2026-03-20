@@ -570,6 +570,19 @@ RenderOptions parse_integrator(pugi::xml_node node,
                     child.attribute("value").value(), default_map);
             }
         }
+    } else if (type == "gilopath" || type == "gilo_path" || type == "gilo") {
+        // GILO spectral path tracer (Lu et al., SIGGRAPH Asia 2025)
+        options.integrator = Integrator::GiloPath;
+        for (auto child : node.children()) {
+            std::string name = child.attribute("name").value();
+            if (name == "maxDepth" || name == "max_depth") {
+                options.max_depth = parse_integer(
+                    child.attribute("value").value(), default_map);
+            } else if (name == "rrDepth" || name == "rr_depth") {
+                options.rr_depth = parse_integer(
+                    child.attribute("value").value(), default_map);
+            }
+        }
     } else if (type == "direct") {
         options.integrator = Integrator::Path;
         options.max_depth = 2;
@@ -933,14 +946,25 @@ std::tuple<std::string /* ID */, Material> parse_bsdf(
     } else if (type == "diffuse") {
         Texture<Spectrum> reflectance =
             make_constant_spectrum_texture(fromRGB(Vector3{0.5, 0.5, 0.5}));
+        GaussianMixture1D diag_gspec;
         for (auto child : node.children()) {
             std::string name = child.attribute("name").value();
             if (name == "reflectance") {
                 reflectance = parse_spectrum_texture(
                     child, texture_map, texture_pool, default_map);
+            } else if (name == "diag_gspec") {
+                std::string val = child.attribute("value").value();
+                auto tokens = split_string(val, std::regex("\\s+"));
+                std::vector<Real> nums;
+                for (const auto& t : tokens)
+                    if (!t.empty()) nums.push_back(std::stof(t));
+                for (size_t i = 0; i + 2 < nums.size(); i += 3) {
+                    Real sigma = nums[i + 2];
+                    diag_gspec.push_back({nums[i], nums[i + 1], sigma * sigma});
+                }
             }
         }
-        return std::make_tuple(id, Lambertian{reflectance});
+        return std::make_tuple(id, Lambertian{reflectance, diag_gspec});
     } else if (type == "roughplastic" || type == "plastic") {
         Texture<Spectrum> diffuse_reflectance =
             make_constant_spectrum_texture(fromRGB(Vector3{0.5, 0.5, 0.5}));
@@ -1163,10 +1187,57 @@ std::tuple<std::string /* ID */, Material> parse_bsdf(
                                               clearcoat,
                                               clearcoat_gloss,
                                               eta});
+    } else if (type == "fluorescent_diffuse") {
+        // GILO spectral material (Lu et al., SIGGRAPH Asia 2025)
+        // RGB fallback
+        Texture<Spectrum> reflectance =
+            make_constant_spectrum_texture(fromRGB(Vector3{0.1, 0.7, 0.1}));
+        // 1D diagonal gspec: space-separated triples {weight mean_nm sigma_nm}
+        GaussianMixture1D diag_gspec;
+        // 2D fluorescent kernel: space-separated groups {w mu_o mu_i sig_o sig_i cov_oi}
+        GaussianMixture2D fluor_gspec;
+
+        for (auto child : node.children()) {
+            std::string name = child.attribute("name").value();
+            if (name == "reflectance") {
+                reflectance = parse_spectrum_texture(
+                    child, texture_map, texture_pool, default_map);
+            } else if (name == "diag_gspec") {
+                // Parse "w1 mu1 sig1  w2 mu2 sig2  ..."
+                std::string val = child.attribute("value").value();
+                auto tokens = split_string(val, std::regex("\\s+"));
+                std::vector<Real> nums;
+                for (const auto& t : tokens)
+                    if (!t.empty()) nums.push_back(std::stof(t));
+                for (size_t i = 0; i + 2 < nums.size(); i += 3) {
+                    Real sigma = nums[i + 2];
+                    diag_gspec.push_back({nums[i], nums[i + 1], sigma * sigma});
+                }
+            } else if (name == "fluor_gspec") {
+                // Parse "w1 mu_o1 mu_i1 sig_o1 sig_i1 cov1  ..."
+                std::string val = child.attribute("value").value();
+                auto tokens = split_string(val, std::regex("\\s+"));
+                std::vector<Real> nums;
+                for (const auto& t : tokens)
+                    if (!t.empty()) nums.push_back(std::stof(t));
+                for (size_t i = 0; i + 5 < nums.size(); i += 6) {
+                    Real sig_o = nums[i + 3], sig_i = nums[i + 4];
+                    fluor_gspec.push_back({
+                        nums[i],          // weight
+                        nums[i + 1],      // mean_o
+                        nums[i + 2],      // mean_i
+                        sig_o * sig_o,    // var_oo
+                        sig_i * sig_i,    // var_ii
+                        nums[i + 5]       // cov_oi
+                    });
+                }
+            }
+        }
+        return std::make_tuple(id, FluorescentDiffuse{reflectance, diag_gspec, fluor_gspec});
     } else if (type == "null") {
         // TODO: implement actual null BSDF (the ray will need to pass through the shape)
         return std::make_tuple(id, Lambertian{
-            make_constant_spectrum_texture(fromRGB(Vector3{0.0, 0.0, 0.0}))});
+            make_constant_spectrum_texture(fromRGB(Vector3{0.0, 0.0, 0.0})), {}});
     } else {
         Error(std::string("Unknown BSDF: ") + type);
     }
@@ -1392,14 +1463,25 @@ Shape parse_shape(pugi::xml_node node,
         std::string name = child.name();
         if (name == "emitter") {
             Spectrum radiance = fromRGB(Vector3{1, 1, 1});
+            GaussianMixture1D emission_gspec;
             for (auto grand_child : child.children()) {
                 std::string name = grand_child.attribute("name").value();
                 if (name == "radiance") {
                     radiance = parse_intensity(grand_child, default_map);
+                } else if (name == "emission_gspec") {
+                    std::string val = grand_child.attribute("value").value();
+                    auto tokens = split_string(val, std::regex("\\s+"));
+                    std::vector<Real> nums;
+                    for (const auto& t : tokens)
+                        if (!t.empty()) nums.push_back(std::stof(t));
+                    for (size_t i = 0; i + 2 < nums.size(); i += 3) {
+                        Real sigma = nums[i + 2];
+                        emission_gspec.push_back({nums[i], nums[i + 1], sigma * sigma});
+                    }
                 }
             }
             set_area_light_id(shape, lights.size());
-            lights.push_back(DiffuseAreaLight{(int)shapes.size() /* shape ID */, radiance});
+            lights.push_back(DiffuseAreaLight{(int)shapes.size(), radiance, emission_gspec});
         }
     }
 
@@ -1516,12 +1598,12 @@ std::unique_ptr<Scene> parse_scene(pugi::xml_node node, const RTCDevice &embree_
                 Shape s = Sphere{{}, position, Real(1e-4)};
                 intensity *= (c_FOURPI / surface_area(s));
                 Material m = Lambertian{
-                    make_constant_spectrum_texture(make_zero_spectrum())};
+                    make_constant_spectrum_texture(make_zero_spectrum()), {}};
                 int material_id = materials.size();
                 materials.push_back(m);
                 set_material_id(s, material_id);
                 set_area_light_id(s, lights.size());
-                lights.push_back(DiffuseAreaLight{(int)shapes.size() /* shape ID */, intensity});
+                lights.push_back(DiffuseAreaLight{(int)shapes.size(), intensity, {}});
                 shapes.push_back(s);
             } else if (type == "directional") {
                 std::cout << "[Warning] converting a directional light into a small spherical light." << std::endl;
@@ -1566,12 +1648,12 @@ std::unique_ptr<Scene> parse_scene(pugi::xml_node node, const RTCDevice &embree_
                 intensity *= ((dist * dist) / (length * length));
                 Shape s = mesh;
                 Material m = Lambertian{
-                    make_constant_spectrum_texture(make_zero_spectrum())};
+                    make_constant_spectrum_texture(make_zero_spectrum()), {}};
                 int material_id = materials.size();
                 materials.push_back(m);
                 set_material_id(s, material_id);
                 set_area_light_id(s, lights.size());
-                lights.push_back(DiffuseAreaLight{(int)shapes.size() /* shape ID */, intensity});
+                lights.push_back(DiffuseAreaLight{(int)shapes.size(), intensity, {}});
                 shapes.push_back(s);
             } else {
                 Error(std::string("Unknown emitter type:") + type);

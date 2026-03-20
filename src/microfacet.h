@@ -20,11 +20,45 @@
 /// See "Memo on Fresnel equations" from Sebastien Lagarde
 /// for a really nice introduction.
 /// https://seblagarde.wordpress.com/2013/04/29/memo-on-fresnel-equations/
+// Helper to get "one" value for a type
+template <typename T>
+inline T get_one() {
+    return T(Real(1));
+}
+
+template <>
+inline Spectrum get_one<Spectrum>() {
+    return make_const_spectrum(Real(1));
+}
+
 template <typename T>
 inline T schlick_fresnel(const T &F0, Real cos_theta) {
-    return F0 + (Real(1) - F0) *
+    return F0 + (get_one<T>() - F0) *
         pow(max(1 - cos_theta, Real(0)), Real(5));
 }
+
+// https://renderwonk.com/publications/wp-generalization-adobe/gen-adobe.pdf
+inline Spectrum schlick_generalized_fresnel(
+    const Spectrum &base_clr,
+    Real h_dot_out,
+    Real alpha,
+    Real tint_strength,
+    const Spectrum &tint
+) {
+    Real cos82 = 0.13917310096; // cos(82°), for θ_max
+    Spectrum r90 = make_const_spectrum(Real(1.0));
+
+    Spectrum lazanyi_numerator = (r90 - base_clr + (base_clr - tint) * pow(Real(1) - cos82, alpha)) * tint_strength;
+    Real lazanyi_denominator = cos82 * pow(1 - cos82, 6);
+    Spectrum lazanyi_a = lazanyi_numerator / lazanyi_denominator;
+
+    Spectrum f = base_clr + (r90 - base_clr) * pow(1 - h_dot_out, alpha) - lazanyi_a * h_dot_out * pow(1 - h_dot_out, 6);
+    f.x = clamp(f.x, Real(0), Real(1));
+    f.y = clamp(f.y, Real(0), Real(1));
+    f.z = clamp(f.z, Real(0), Real(1));
+    return f;
+}
+
 
 /// Fresnel equation of a dielectric interface.
 /// https://seblagarde.wordpress.com/2013/04/29/memo-on-fresnel-equations/
@@ -55,11 +89,29 @@ inline Real fresnel_dielectric(Real n_dot_i, Real eta) {
     return fresnel_dielectric(fabs(n_dot_i), n_dot_t, eta);
 }
 
+inline void AnisoTransform(const Real& roughness, const Real& aniso, Real& alpha_x, Real& alpha_y) {
+    Real r2 = roughness * roughness;
+    Real aspect = sqrt(1 - aniso * 0.9);
+    alpha_x = max(Real(0.0001), r2 / aspect);
+    alpha_y = max(Real(0.0001), r2 * aspect);
+}
+
 inline Real GTR2(Real n_dot_h, Real roughness) {
     Real alpha = roughness * roughness;
     Real a2 = alpha * alpha;
     Real t = 1 + (a2 - 1) * n_dot_h * n_dot_h;
     return a2 / (c_PI * t*t);
+}
+
+inline Real GTR2Aniso(Vector3f h, Real alpha_x, Real alpha_y){
+    Real t = (h.x * h.x) / (alpha_x * alpha_x) + (h.y * h.y) / (alpha_y * alpha_y) + h.z * h.z;
+    return 1 / (c_PI * alpha_x * alpha_y * t * t);
+}
+
+inline Real GTR1(Real n_dot_h, Real alpha_g) {
+    Real a2 = alpha_g * alpha_g;
+    Real t = 1 + (a2 - 1) * n_dot_h * n_dot_h;
+    return (a2-1) / (c_PI * log(a2) * t);
 }
 
 inline Real GGX(Real n_dot_h, Real roughness) {
@@ -80,18 +132,27 @@ inline Real smith_masking_gtr2(const Vector3 &v_local, Real roughness) {
     return 1 / (1 + Lambda);
 }
 
+inline Real smith_masking_gtr2_aniso(const Vector3 &v_local, Real alpha_x, Real alpha_y) {
+    Real x_part = v_local.x * alpha_x;
+    Real y_part = v_local.y * alpha_y;
+
+    Real Lambda = (-1 + sqrt(1 + (x_part * x_part + y_part * y_part) / v_local.z / v_local.z) ) / 2;
+    return 1 / (1 + Lambda);
+}
+
 /// See "Sampling the GGX Distribution of Visible Normals", Heitz, 2018.
 /// https://jcgt.org/published/0007/04/01/
-inline Vector3 sample_visible_normals(const Vector3 &local_dir_in, Real alpha, const Vector2 &rnd_param) {
+/// Anisotropic version (internal implementation)
+inline Vector3 sample_visible_normals_impl(const Vector3 &local_dir_in, Real alpha_x, Real alpha_y, const Vector2 &rnd_param) {
     // The incoming direction is in the "ellipsodial configuration" in Heitz's paper
     if (local_dir_in.z < 0) {
         // Ensure the input is on top of the surface.
-        return -sample_visible_normals(-local_dir_in, alpha, rnd_param);
+        return -sample_visible_normals_impl(-local_dir_in, alpha_x, alpha_y, rnd_param);
     }
 
     // Transform the incoming direction to the "hemisphere configuration".
     Vector3 hemi_dir_in = normalize(
-        Vector3{alpha * local_dir_in.x, alpha * local_dir_in.y, local_dir_in.z});
+        Vector3{alpha_x * local_dir_in.x, alpha_y * local_dir_in.y, local_dir_in.z});
 
     // Parameterization of the projected area of a hemisphere.
     // First, sample a disk.
@@ -110,5 +171,15 @@ inline Vector3 sample_visible_normals(const Vector3 &local_dir_in, Real alpha, c
     Vector3 hemi_N = to_world(hemi_frame, disk_N);
 
     // Transforming the normal back to the ellipsoid configuration
-    return normalize(Vector3{alpha * hemi_N.x, alpha * hemi_N.y, max(Real(0), hemi_N.z)});
+    return normalize(Vector3{alpha_x * hemi_N.x, alpha_y * hemi_N.y, max(Real(0), hemi_N.z)});
+}
+
+/// Anisotropic version (public interface)
+inline Vector3 sample_visible_normals(const Vector3 &local_dir_in, Real alpha_x, Real alpha_y, const Vector2 &rnd_param) {
+    return sample_visible_normals_impl(local_dir_in, alpha_x, alpha_y, rnd_param);
+}
+
+/// Isotropic version (for backward compatibility)
+inline Vector3 sample_visible_normals(const Vector3 &local_dir_in, Real alpha, const Vector2 &rnd_param) {
+    return sample_visible_normals_impl(local_dir_in, alpha, alpha, rnd_param);
 }

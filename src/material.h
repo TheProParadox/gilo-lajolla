@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lajolla.h"
+#include "gilo_gaussian.h"
 #include "spectrum.h"
 #include "texture.h"
 #include "vector.h"
@@ -11,6 +12,7 @@ struct PathVertex;
 
 struct Lambertian {
     Texture<Spectrum> reflectance;
+    GaussianMixture1D diag_gspec;  // optional pre-fitted Gaussian spectrum for GILO
 };
 
 /// The RoughPlastic material is a 2-layer BRDF with a dielectric coating
@@ -79,6 +81,23 @@ struct DisneySheen {
     Texture<Real> sheen_tint;
 };
 
+/// Fluorescent diffuse material for GILO spectral rendering.
+/// In standard (RGB) rendering it behaves exactly like Lambertian with
+/// `reflectance`. In GILO rendering it additionally models wavelength
+/// shift via a 2D Gaussian re-radiation kernel K(λ_out, λ_in).
+struct FluorescentDiffuse {
+    Texture<Spectrum> reflectance; // RGB fallback for standard path tracer
+
+    // ── GILO spectral parameters ──────────────────────────────────────────
+    // 1D Gaussian diagonal reflectance: wavelength-preserving component
+    // (standard diffuse reflection at the same wavelength)
+    GaussianMixture1D diag_gspec;
+
+    // 2D Gaussian re-radiation kernel: K(λ_out, λ_in)
+    // wavelength-shifting fluorescent emission component
+    GaussianMixture2D fluor_gspec;
+};
+
 /// For homework 1: the whole Disney BRDF.
 struct DisneyBSDF {
     Texture<Spectrum> base_color;
@@ -107,7 +126,8 @@ using Material = std::variant<Lambertian,
                               DisneyGlass,
                               DisneyClearcoat,
                               DisneySheen,
-                              DisneyBSDF>;
+                              DisneyBSDF,
+                              FluorescentDiffuse>;
 
 /// We allow non-reciprocal BRDFs, so it's important
 /// to distinguish which direction we are tracing the rays.

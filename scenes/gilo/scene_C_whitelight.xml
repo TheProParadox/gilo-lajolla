@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Scene C: White Light + Fluorescent Materials
+  Shows that fluorescence causes a visible COLOR SHIFT even under broadband
+  illumination. Under white light the fluorescent green box absorbs some
+  blue and re-emits green, appearing slightly more green than an equivalent
+  non-fluorescent surface would.
+-->
+<scene version="0.5.0">
+
+  <integrator type="gilopath">
+    <integer name="maxDepth" value="4"/>
+    <integer name="rrDepth"  value="3"/>
+  </integrator>
+
+  <sensor type="perspective">
+    <string name="fovAxis" value="smaller"/>
+    <float name="nearClip" value="10"/><float name="farClip" value="2800"/>
+    <float name="focusDistance" value="1000"/>
+    <transform name="toWorld">
+      <lookAt origin="278, 273, -800" target="278, 273, -799" up="0, 1, 0"/>
+    </transform>
+    <float name="fov" value="39.3077"/>
+    <sampler type="independent">
+      <integer name="sampleCount" value="64"/>
+    </sampler>
+    <film type="hdrfilm">
+      <integer name="width" value="512"/><integer name="height" value="512"/>
+      <rfilter type="gaussian"/>
+    </film>
+  </sensor>
+
+  <!-- Classic Cornell box colors for walls -->
+  <bsdf type="diffuse" id="white">
+    <rgb name="reflectance" value="0.73, 0.73, 0.73"/>
+    <string name="diag_gspec" value="0.73 550 120"/>
+  </bsdf>
+  <bsdf type="diffuse" id="green_wall">
+    <rgb name="reflectance" value="0.12, 0.45, 0.15"/>
+    <string name="diag_gspec" value="0.40 530 40"/>
+  </bsdf>
+  <bsdf type="diffuse" id="red_wall">
+    <rgb name="reflectance" value="0.63, 0.065, 0.05"/>
+    <string name="diag_gspec" value="0.55 640 35"/>
+  </bsdf>
+  <bsdf type="diffuse" id="light_mat">
+    <rgb name="reflectance" value="0.78, 0.78, 0.78"/>
+    <string name="diag_gspec" value="0.78 550 120"/>
+  </bsdf>
+
+  <!-- Fluorescent green box -->
+  <bsdf type="fluorescent_diffuse" id="fluor_green">
+    <rgb name="reflectance" value="0.12, 0.45, 0.15"/>
+    <string name="diag_gspec" value="0.12 530 35"/>
+    <string name="fluor_gspec" value="0.010 530 450 22 20 0  0.006 540 400 25 20 0"/>
+  </bsdf>
+
+  <!-- Non-fluorescent red box for contrast -->
+  <bsdf type="diffuse" id="maroon">
+    <rgb name="reflectance" value="0.63, 0.065, 0.05"/>
+    <string name="diag_gspec" value="0.55 640 35"/>
+  </bsdf>
+
+  <shape type="obj">
+    <string name="filename" value="../volpath_test/meshes/cbox_luminaire.obj"/>
+    <transform name="toWorld"><translate x="0" y="-0.5" z="0"/></transform>
+    <ref id="light_mat"/>
+    <emitter type="area">
+      <rgb name="radiance" value="40.0, 40.0, 40.0"/>
+      <string name="emission_gspec" value="40.0 550 120"/>
+    </emitter>
+  </shape>
+
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_floor.obj"/><ref id="white"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_ceiling.obj"/><ref id="white"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_back.obj"/><ref id="white"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_greenwall.obj"/><ref id="green_wall"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_redwall.obj"/><ref id="red_wall"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_largebox.obj"/><ref id="fluor_green"/></shape>
+  <shape type="obj"><string name="filename" value="../volpath_test/meshes/cbox_smallbox.obj"/><ref id="maroon"/></shape>
+</scene>

@@ -62,7 +62,7 @@ int main(int argc, char *argv[]) {
     vertex.shading_frame = Frame(vertex.geometric_normal);
     {
         Material m = Lambertian{ConstantTexture<Spectrum>{
-            Vector3{Real(0.5), Real(0.5), Real(0.5)}}};
+            Vector3{Real(0.5), Real(0.5), Real(0.5)}}, {}};
 
         Real det = compute_determinant(m, vertex, dir_in, rnd_param_uv, rnd_param_w);
         std::optional<BSDFSampleRecord> sample =

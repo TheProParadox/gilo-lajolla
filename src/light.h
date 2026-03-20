@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lajolla.h"
+#include "gilo_gaussian.h"
 #include "matrix.h"
 #include "point_and_normal.h"
 #include "shape.h"
@@ -15,6 +16,7 @@ struct Scene;
 struct DiffuseAreaLight {
     int shape_id;
     Vector3 intensity;
+    GaussianMixture1D emission_gspec;  // optional pre-fitted Gaussian spectrum for GILO
 };
 
 /// An environment map (Envmap) is an infinitely far area light source

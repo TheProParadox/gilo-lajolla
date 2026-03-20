@@ -18,7 +18,8 @@ enum class Integrator {
     RayDifferential, // visualize radius & spread
     MipmapLevel,
     Path,
-    VolPath
+    VolPath,
+    GiloPath  // GILO spectral path tracer (Lu et al., SIGGRAPH Asia 2025)
 };
 
 struct RenderOptions {

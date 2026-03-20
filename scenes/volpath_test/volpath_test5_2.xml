@@ -25,6 +25,18 @@
 		</bsdf>
 	</shape>
 
+	<!-- Inner sphere: Lambertian (red), inside the glass sphere; volume is between outer and this -->
+	<shape type="sphere">
+		<point name="center" x="0" y="0" z="0"/>
+		<float name="radius" value="0.4"/>
+
+		<ref name="exterior" id="medium"/>
+
+		<bsdf type="diffuse">
+			<rgb name="reflectance" value="0.8 0.2 0.2"/>
+		</bsdf>
+	</shape>
+
 	<shape type="sphere">
 		<point name="center" x="0" y="0" z="-10"/>
 		<float name="radius" value="5"/>
