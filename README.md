@@ -6,9 +6,63 @@ UCSD CSE 272 renderer
 
 - [x] HW0 DONE
 - [x] HW1 DONE
+- [x] HW2 DONE
+- [x] Final Project DONE
 
-# Images
-The `images` folder contains all rendered images requested for testing and the final rendered image.
+---
+
+## Final Project: Gaussian Integral Linear Operators (GILO)
+
+Implementation of **"Gaussian Integral Linear Operators for Precomputed Graphics"** by Lu et al. (SIGGRAPH Asia 2025) in the lajolla renderer, focusing on **spectral rendering with fluorescence** (Section 6.1 of the paper).
+
+### What is GILO?
+
+GILO represents spectral quantities (light emission, surface reflectance, fluorescent re-radiation kernels) as **Gaussian mixtures** over wavelength. This allows spectral rendering integrals to be evaluated **analytically in closed form** rather than via Monte Carlo sampling. For fluorescent materials — which absorb light at one wavelength and re-emit at another — GILO eliminates colour noise entirely by computing the wavelength integral exactly using the **Schur complement** of 2D Gaussian kernels.
+
+### Implementation Overview
+
+| File | Purpose |
+|------|---------|
+| `src/gilo_gaussian.h` | Core Gaussian algebra: 1D/2D Gaussians, Hadamard product, analytical matvec (Schur complement), stochastic summation via Weighted Reservoir Sampling |
+| `src/gilo_path_tracing.h` | Spectral path tracer with backward operator composition, NEE with MIS, spectral Russian roulette |
+| `src/material.h` | Extended `Lambertian` with `diag_gspec`, new `FluorescentDiffuse` material |
+| `src/light.h` | Extended `DiffuseAreaLight` with `emission_gspec` |
+| `src/materials/fluorescent_diffuse.inl` | BSDF eval/sample/pdf for fluorescent material |
+| `src/parsers/parse_scene.cpp` | XML parsing for all GILO extensions |
+| `scenes/gilo/` | Test scenes (GI + fluorescence, direct illumination, white light) |
+| `scripts/run_gilo_experiments.sh` | Automated experiment suite |
+| `scripts/gilo_compare.py` | MSE computation and plot generation |
+| `handouts/gilo_progress_report.tex` | Full LaTeX report |
+
+### Key Results
+
+GILO achieves **3--6x lower MSE** than the standard RGB path tracer at equal sample counts in scenes with fluorescent materials and narrowband illumination. The convergence plots and comparison images are in `images/gilo_results/plots/`.
+
+### Running GILO
+
+```bash
+# Build
+mkdir build && cd build && cmake .. && cmake --build . && cd ..
+
+# Render a fluorescent Cornell box with GILO
+./build/lajolla scenes/gilo/scene_A_gi.xml -o gilo_render.exr
+
+# Run the full experiment suite
+bash scripts/run_gilo_experiments.sh
+
+# Generate comparison plots
+python3 scripts/gilo_compare.py
+```
+
+### Reference
+
+> Haolin Lu, Yash Belhe, Gurprit Singh, Tzu-Mao Li, Toshiya Hachisuka. "Gaussian Integral Linear Operators for Precomputed Graphics." ACM Trans. Graph. (Proc. SIGGRAPH Asia), 2025.
+
+---
+
+## HW1 Images
+
+The `images/HW1` folder contains all rendered images requested for testing and the final rendered image.
 
 - `disney_bsdf.exr` - Test render of the complete Disney BSDF material
 - `disney_bsdf_array.exr` - Test render showing an array of Disney BSDF materials
