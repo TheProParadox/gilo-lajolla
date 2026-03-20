@@ -83,3 +83,6 @@ __pycache__/
 
 # Keep plots (PNG/PDF) — they are small and useful for the report
 # Keep mse_results.csv
+
+# Embree libs (large binaries)
+embree/
